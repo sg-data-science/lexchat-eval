@@ -715,6 +715,18 @@ class TestGenuineGapAcceptsTheCurrentWording:
         )
         assert m.score == 1.0
 
+    def test_an_empty_made_under_record_in_other_words_passes_in_conversation(self):
+        """Wording from a real conversational report on the question about
+        section 117 of the Education (Scotland) Act 1962."""
+        m = self._measure(
+            "The available record holds no statutory instruments made under "
+            "section 117 of the Education (Scotland) Act 1962. Any instruments "
+            "made under it before 1987 fall outside this coverage and cannot be "
+            "verified from the available material.",
+            chat_mode="conversational",
+        )
+        assert m.score == 1.0
+
 
 class TestLexChatsOwnBlocksAreNotReadAsTheModelsWords:
     """LexChat appends instruction blocks to a Worker report, in code.
