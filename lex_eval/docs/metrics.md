@@ -484,18 +484,30 @@ own evidence. Score is supported claims divided by scorable claims. Absence clai
 reported but excluded from the denominator entirely, since nothing can be quoted to prove a law's
 silence on something.
 
-**The retrieved text includes the definitions and made-under lists.** Each defining clause, and each
-instrument the made-under record lists with the record's count and coverage, is part of what the judge
-quotes from, so "37 instruments were made under section 95" can be traced to the list that said so.
+**Two rules decide the borderline cases** (added December 2026, after sol and luna were found to
+disagree on them).
+- **Conclusions:** a claim is supported if it follows directly from the retrieved text without adding an
+  unstated factual or legal premise. That something is not recorded does not show it did not happen, so
+  "not commenced" does not follow from "not recorded as commenced".
+- **Conditions:** each claim is read in the context of the report around it. A missing condition,
+  exception or limit makes it unsupported when the omission materially broadens or changes what the claim
+  asserts, for example a duty to return seized property stated without the second condition the section
+  sets.
+- **Claim wording:** the judge is told to write each claim as the report states it, so it cannot drop
+  the report's own conditions when restating it.
 
-**So does the change record.** Each change a `get_legislation_changes` call returns becomes one line,
-such as "Change record of asp/2014/12: ssi/2015/331 art. 3, coming into force: s. 1, s. 2", so a claim
-that an instrument commenced or amended a provision can be traced to the record. LexChat's guidance
-appended to the record is left out.
+**The text is the agent's own tool results, exactly as LexChat handed them back.** That means the
+summary where LexChat summarised a large result, and everything else the agent read: search results
+(an instrument's number, title and extent), and the made-under notes and guidance LexChat adds to a
+result. Until December 2026 an unsummarised run was judged against `retrieval_context` instead. That is
+built from the raw API responses and leaves search results and those notes out, so a true claim such
+as "the Act extends to the United Kingdom" was marked unsupported.
 
-**So does text LexChat's code read from legislation.gov.uk** when the index lacks an instrument. The
-code appends that text to a lookup or text-read result, and the model reads it, so a claim quoting it
-is traceable. A note saying the read failed adds nothing.
+**So the judge can trace claims about every kind of record the agent read.** This covers the
+definitions and made-under lists (so "37 instruments were made under section 95" can be traced to the
+list that said so), the change record (so a claim that an instrument commenced or amended a provision
+can be traced), and text LexChat's code read from legislation.gov.uk when the index lacked an
+instrument. Each reaches the agent inside a tool result.
 
 **A halted run is not scored.** When LexChat's agent loop hits its ReAct turn cap it returns
 `[Research halted: exceeded N tool-call steps]` in place of a report. Asked to find up to 8 claims in

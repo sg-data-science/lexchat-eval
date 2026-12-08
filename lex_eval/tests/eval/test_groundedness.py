@@ -240,9 +240,9 @@ def test_claim_support(request, record):
     """
     The research agent's legal claims must be traceable to the text it saw.
 
-    Where LexChat summarised a tool result before returning it to the research
-    agent, the agent only ever saw the summary, so that is what its report is
-    judged against (see ``agent_visible_context``).
+    The report is judged against the agent's own tool results, as LexChat
+    handed them back: a summary where LexChat summarised, and search results
+    and made-under notes included (see ``agent_visible_context``).
 
     Pre-flight gates:
       - the agent-visible context must be non-empty.

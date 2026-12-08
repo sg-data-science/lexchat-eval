@@ -50,9 +50,11 @@ First identify the main legal claims the report makes about what the law says, a
 
 A statement that something was not retrieved, or that the database does not contain it, is not a claim about the law. Do not list it.
 
+Write each claim as the report states it, keeping any condition or exception the report gives.
+
 Then label each claim:
-- "supported" if the retrieved text says it, even in different words.
-- "unsupported" if the retrieved text does not say it.
+- "supported" if the retrieved text says it, even in different words, or it follows directly from the retrieved text without adding an unstated factual or legal premise. For example, that something is not recorded does not show it did not happen.
+- "unsupported" otherwise. Read the claim in the context of the report around it. A missing condition, exception or limit makes it unsupported when the omission materially broadens or changes what the claim asserts.
 - "absence" if the claim is that the law does NOT do something, for example that an Act imposes no consultation requirement, or that a later Act did not amend a provision.
 
 For "supported", quote the words from the RETRIEVED LEGAL TEXT that justify the label, copied exactly. For "unsupported" and "absence", leave the quote empty.
@@ -112,10 +114,10 @@ class ClaimSupportMetric(BaseMetric):
     score is 1.0.
 
     The text to judge against comes from the LLMTestCase's retrieval_context
-    (joined to a single string). Callers must set that to what the agent saw:
-    LexChat summarises large tool results before the agent reads them, so use
-    ``utils.test_helpers.agent_visible_context`` rather than the raw captured
-    retrieval_context. research_output is passed via the constructor as it is
+    (joined to a single string). Callers must set that to what the agent saw,
+    ``utils.test_helpers.agent_visible_context``, not the raw captured
+    retrieval_context, which holds full Acts the agent only saw summarised and
+    leaves out search results. research_output is passed via the constructor as it is
     not a standard LLMTestCase field.
 
     Read this metric at the aggregate, not per record: the mean holds steady

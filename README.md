@@ -173,6 +173,9 @@ to preview pending work without writes or judge calls, especially before the fir
 judge sweep over legacy results whose scoring version is unknown. `--append`
 repeats compatible measurements too; `--overwrite` explicitly clears selected
 results and cannot be combined with an experiment filter.
+Before Claim Support judges any deep research response, the run asks whether to
+continue, since those are the most expensive judge calls. Answering no, or running
+without a terminal, stops the run with nothing scored.
 
 ### Evaluation requirements
 

@@ -108,6 +108,23 @@ REFERENCE_METRICS = {
 }
 
 
+def _pending_deep_research(records, covered: set) -> list[int]:
+    """Deep research responses not yet scored, by response id."""
+    return [
+        r["response_id"]
+        for r in records
+        if r.get("chat_mode") == "deep_research" and r["response_id"] not in covered
+    ]
+
+
+def _confirm(question: str) -> bool:
+    """Ask a yes/no question; anything but yes, or no terminal, is no."""
+    try:
+        return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
+
+
 def _group_by_file(metrics: list[str]) -> dict[str, list[str]]:
     """Group *metrics* by their test file, preserving METRIC_FILES order."""
     grouped: dict[str, list[str]] = {}
@@ -246,6 +263,24 @@ def run_evals(
         print("No responses match the selected experiment/model.")
         return 5
     config = scoring_config(requested, {r["response_id"] for r in source_records})
+
+    # Claim Support on deep research is the most expensive judging there is:
+    # each call sends the agent's whole retrieved text. Ask before spending it.
+    deep_research_pending: list[int] = []
+    if "claim_support" in requested:
+        conn = get_connection(DEFAULT_DB, read_only=True)
+        try:
+            covered_cs = (
+                set()
+                if append or overwrite
+                else compatible_ids(
+                    conn, "claim_support", metric_version(config, "claim_support")
+                )
+            )
+        finally:
+            conn.close()
+        deep_research_pending = _pending_deep_research(source_records, covered_cs)
+
     if dry_run:
         conn = get_connection(DEFAULT_DB, read_only=True)
         try:
@@ -262,12 +297,24 @@ def run_evals(
                 print(
                     f"{metric}: up to {len(pending)} response evaluations; {len(set(config['response_ids']) & covered)} already compatible"
                 )
+            if deep_research_pending:
+                print(
+                    f"claim_support: {len(deep_research_pending)} of these are deep research "
+                    "responses; a real run asks before judging them."
+                )
             print(
                 "Preview only. No database changes or judge calls. Applicability gates may reduce these counts."
             )
         finally:
             conn.close()
         return 0
+
+    if deep_research_pending and not _confirm(
+        f"Claim Support will judge {len(deep_research_pending)} deep research "
+        "response(s), the most expensive judging there is. Continue?"
+    ):
+        print("Cancelled. Nothing scored. Run without claim_support to skip it.")
+        return 5
 
     conn = get_connection(DEFAULT_DB)
     try:

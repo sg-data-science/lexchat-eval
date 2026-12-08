@@ -89,6 +89,72 @@ def test_compatible_results_skip_and_changed_code_appends(tmp_path, monkeypatch)
     conn.close()
 
 
+def _deep_research_database(tmp_path, monkeypatch):
+    path = tmp_path / "responses.db"
+    monkeypatch.setattr(db, "DEFAULT_DB", path)
+    conn = db.get_connection(path)
+    db.init_db(conn)
+    rid = db.insert_response(
+        conn,
+        dict(
+            question_id=1,
+            question="q",
+            llm_name="glm",
+            timestamp="2026-12-08",
+            actual_output="answer",
+            chat_mode="deep_research",
+        ),
+    )
+    conn.close()
+    monkeypatch.setattr(
+        versioning,
+        "scoring_config",
+        lambda metrics, ids: dict(
+            source_version="v1", judge={}, references={}, response_ids=sorted(ids)
+        ),
+    )
+    return rid
+
+
+def test_claim_support_on_deep_research_asks_and_stops_on_no(tmp_path, monkeypatch):
+    _deep_research_database(tmp_path, monkeypatch)
+    questions = []
+    monkeypatch.setattr("builtins.input", lambda q: questions.append(q) or "n")
+
+    def no_pytest(cmd, env):
+        raise AssertionError("nothing should be scored after a no")
+
+    monkeypatch.setattr(run_evals.subprocess, "run", no_pytest)
+    assert run_evals.run_evals(metrics=["claim_support"], workers=1) == 5
+    assert "1 deep research" in questions[0]
+
+
+def test_claim_support_on_deep_research_runs_on_yes(tmp_path, monkeypatch):
+    _deep_research_database(tmp_path, monkeypatch)
+    monkeypatch.setattr("builtins.input", lambda q: "y")
+    calls = []
+    monkeypatch.setattr(
+        run_evals.subprocess,
+        "run",
+        lambda cmd, env: calls.append(cmd) or SimpleNamespace(returncode=0),
+    )
+    run_evals.run_evals(metrics=["claim_support"], workers=1)
+    assert calls
+
+
+def test_other_metrics_on_deep_research_do_not_ask(tmp_path, monkeypatch):
+    _deep_research_database(tmp_path, monkeypatch)
+
+    def no_input(q):
+        raise AssertionError("only Claim Support asks")
+
+    monkeypatch.setattr("builtins.input", no_input)
+    monkeypatch.setattr(
+        run_evals.subprocess, "run", lambda cmd, env: SimpleNamespace(returncode=0)
+    )
+    run_evals.run_evals(metrics=["response_groundedness"], workers=1)
+
+
 def test_deployment_copy_preserves_history_and_sparse_eval_ids(tmp_path):
     source, target = tmp_path / "source.db", tmp_path / "deploy"
     conn = db.get_connection(source)
