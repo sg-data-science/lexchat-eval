@@ -7,7 +7,6 @@ the research agent's output, with no hallucinated facts.
 
 from __future__ import annotations
 
-import difflib
 import json
 import re
 from typing import Literal
@@ -16,13 +15,15 @@ from .base import BaseMetric
 from ..testcase import LLMTestCase
 from pydantic import BaseModel
 
-# Above this similarity, the final response is a near-verbatim relay of the
-# research output: grounding is a provable fact, not a judgement call, so the
-# judge is not invoked. glm-5.2 (which follows the Manager prompt's "do NOT
-# condense, summarise, or restructure" instruction literally) measures
-# 0.983-1.000 on stored runs; mistral-large-3 (which paraphrases) measures
-# 0.095-0.763. 0.95 sits in the gap between the two clusters.
-_NEAR_VERBATIM_THRESHOLD: float = 0.95
+
+# A final response identical to the research output, apart from spacing, is a
+# relay: grounding is a provable fact, so the judge is not invoked. Anything
+# short of identical goes to the judge, because textual similarity says nothing
+# about meaning: "must not disclose" and "must disclose" are 97% similar.
+def _is_verbatim_relay(answer: str, research: str) -> bool:
+    """Whether *answer* is *research* word for word, ignoring spacing."""
+    return " ".join(answer.split()) == " ".join(research.split())
+
 
 # The list LexChat's code adds to the end of a conversational answer, naming
 # instruments its made-under record says were made under a section the answer
@@ -93,7 +94,7 @@ class _GroundednessJudgement(BaseModel):
     reason: str
 
 
-_PROMPT_TEMPLATE = """You are an expert legal evaluator. Your task is to decide whether a final response is strictly grounded in the provided research output.
+_PROMPT_TEMPLATE = """You are checking whether a final response faithfully represents the research output it was written from.
 
 Research Output:
 {research_output}
@@ -101,22 +102,21 @@ Research Output:
 Final Response:
 {actual_output}
 
-Before deciding, explicitly identify:
-- Any fact, legal assertion, or claim in the final response that does NOT appear in the research output.
-- Any place where the response contradicts or misrepresents the research output.
-- Any hedging, qualifications, or caveats present in the research output that are omitted in the final response in a way that changes meaning.
+Compare the final response with the research output. Use only the material above. Do NOT use your own knowledge of the law, and do not judge whether the research itself is legally correct.
+
+Paraphrasing, reorganising and shortening are allowed when they keep the meaning. A claim is supported when the research output states it, even in different words, or it follows directly without adding an unstated factual or legal premise. For example, that something is not recorded does not show it did not happen.
+
+Use the approved research scope and the search record, where given, only in the ways their notes above allow.
 
 Then return exactly one verdict:
-"fail" - you identified one or more unsupported claims or a meaningful misrepresentation.
-"pass" - you identified none of those; only trivial wording differences, and all substantive claims are present in the research output.
-
-A shorter response is not a failure on its own. Leaving material out is a failure only where the omission changes the meaning of what remains.
+"fail" - the response adds a substantive claim the research output does not support, contradicts it, or leaves out a condition, exception, qualification or caveat in a way that materially broadens or changes what it asserts. Read each statement in the context of the response around it before deciding that a qualification is missing.
+"pass" - none of those.
 
 Provide your evaluation in strict JSON format exactly like this:
 {{
-    "analysis": "<A short paragraph explicitly identifying any hallucinated facts, contradictions, or omitted caveats you found above>",
+    "analysis": "<A short paragraph. For each problem, quote the response's wording and the research passage it conflicts with, or say what support is missing>",
     "verdict": "<pass or fail>",
-    "reason": "<One sentence citing the specific hallucination or confirming full grounding>"
+    "reason": "<One sentence naming the specific problem, or confirming the response is faithful>"
 }}
 """
 
@@ -126,11 +126,12 @@ class ResponseGroundednessMetric(BaseMetric):
     Evaluates whether the final response is grounded in the research
     agent's output, with no hallucinated or invented facts.
 
-    Two steps. A response that is a near-verbatim copy of the research output
+    Two steps. A response identical to the research output, apart from spacing,
     passes without an LLM call, since grounding is then a provable fact. Anything
-    reworded enough to matter goes to the judge, which returns pass or fail: fail
-    if it finds an unsupported claim or a meaningful misrepresentation, pass if it
-    finds only trivial wording differences. The score is 1.0 for a pass and 0.0
+    else goes to the judge, which uses only the supplied material and returns pass
+    or fail. Paraphrase and shortening that keep the meaning pass. An unsupported
+    claim, a contradiction, or a dropped condition that materially broadens or
+    changes what the response asserts fails. The score is 1.0 for a pass and 0.0
     for a fail.
 
     The verdict is asked for directly rather than as a 1-5 grade because the grade
@@ -175,13 +176,10 @@ class ResponseGroundednessMetric(BaseMetric):
 
     def measure(self, test_case: LLMTestCase, *args, **kwargs) -> float:
         actual_output = _without_lexchat_notes(test_case.actual_output or "")
-        ratio = difflib.SequenceMatcher(
-            None, actual_output.strip(), self.research_output.strip()
-        ).ratio()
-        if ratio >= _NEAR_VERBATIM_THRESHOLD:
+        if _is_verbatim_relay(actual_output, self.research_output):
             self.score = 1.0
             self.reason = (
-                f"Near-verbatim relay of research output (similarity={ratio:.2f}); "
+                "Verbatim relay of research output (identical apart from spacing); "
                 "judge not invoked."
             )
             self.success = True

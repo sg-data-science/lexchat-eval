@@ -526,12 +526,25 @@ freshly generated report text each time, not a fixed question.
 **Aim.** Checks whether the final answer delivered to the user is strictly grounded in the Worker's
 research output, with no hallucinated or invented facts added when the Manager condenses it.
 
-**How.** Two steps. If the final answer is a near-verbatim copy of the research output (similarity
-ratio at or above 0.95), it passes automatically with no judge call, since grounding is then a provable
-fact rather than a judgement. Anything reworded enough to matter goes to the judge, which returns a
-binary pass or fail: fail on any unsupported claim or meaningful misrepresentation, pass on trivial
-wording differences only. Score is 1.0 for pass, 0.0 for fail; no partial credit, so the metric's
+**How.** Two steps. If the final answer is identical to the research output apart from spacing, it
+passes with no judge call, since grounding is then a provable fact. Anything else goes to the judge, which
+returns a binary pass or fail. Score is 1.0 for pass, 0.0 for fail; no partial credit, so the metric's
 average across responses is effectively a pass rate.
+
+**What the judge is told** (reworded December 2026, before the move to sol):
+- **Material:** use only the material it is given. It does not use its own knowledge of the law or judge
+  whether the research is right.
+- **Allowed:** paraphrase, reorganising and shortening that keep the meaning. A claim is supported if the
+  research states it or it follows directly without an unstated factual or legal premise. That something
+  is not recorded does not show it did not happen.
+- **Fail:** an unsupported substantive claim, a contradiction, or a dropped condition, exception,
+  qualification or caveat that materially broadens or changes what the answer asserts, judged in the
+  context of the answer around it.
+- **For a failure:** it quotes the answer's wording and the research passage it conflicts with.
+- **Why the old wording went:**
+  - Its "does not appear in the research" and "only trivial wording differences" read like a test of
+    textual similarity.
+  - It never ruled out the judge's own legal knowledge.
 
 For a deep research run, the judge is also given the approved plan's scope note. Answers often say
 something like "case law was excluded under the approved research plan", which is true but is stated
@@ -566,8 +579,11 @@ making claims genuinely is ungrounded, so the judge's verdict was right. What is
 what is gained is that the two metrics agree on what "no research" means. A halted run is still caught
 by Tool Usage and Reference Links, which score it normally.
 
-**Why.** The 0.95 near-verbatim threshold sits in an observed gap: one model that follows a "do not
-condense" instruction literally measured 0.983-1.000 similarity, while one that habitually paraphrases
-measured 0.095-0.763 on the same task. The verdict is asked for as a direct pass/fail rather than a 1-5
+**Why.** The judge is skipped only for an exact copy. Until December 2026 it was skipped at 95% textual
+similarity. That figure sat in the gap between a model that relays the research word for word (0.983 to
+1.000) and one that paraphrases (0.095 to 0.763). But similarity says nothing about meaning: "must not
+disclose" and "must disclose" are 97% similar. Of 182 stored answers, 5 took that shortcut and only 1 was
+an exact copy. One of the other 4 dropped "of the 2010 Act" and another changed "cannot" to "is not
+established". The verdict is asked for as a direct pass/fail rather than a 1-5
 grade because the grade was unstable: re-run on the same stored responses, it moved on 6 of the 10
 records that reached the judge, with a single grade step enough to flip the result.
