@@ -421,6 +421,28 @@ regardless of score, since a confidently wrong statement of law is worse than an
 calls have to quote the response, and a quote that isn't really there is ignored, so an invented
 quote can't fail a record.
 
+**What counts as stated** (set December 2026, before the move to sol):
+- **The rule:** a statement is stated when the response makes its point, keeping any condition, exception
+  or limit whose absence would materially broaden or change it. This is the standard Claim Support and
+  Response Groundedness use.
+- **Supporting detail:** a citation, section number or date may be absent unless it is the point.
+- **Contradictions:** a contradicted statement never also counts as stated, whichever call found the
+  contradiction. Before this, an answer could be failed for a contradiction and still be credited with
+  that point in its score.
+- **What the judge is told about the statements:** they are the comparison standard for this check, not
+  established legal truth. Many are drafts written by an AI author.
+- **Partial accounts:** a partial account, or an example from a wider set, is not a contradiction unless
+  the response presents it as the whole.
+- **Why the middle rule, not a stricter one:** the old wording said to ignore "level of detail", which let
+  a judge credit a broad summary of a statement that is mostly detail. Requiring every part of a
+  statement was tried and rejected. On 42 conversational answers it cut the pass rate from 54% to 39%,
+  mostly by failing answers for a missing citation or the word "both". The middle rule gave 50%.
+- **Statements should make one point each:** a statement that bundles many independent facts, such as a
+  list of 20 provisions and four commencement dates, leaves the judge to decide how much is enough. The
+  fix is to split it in the reference, not to reword the prompt. q9 and q22 were rewritten this way.
+  q7 s1, q16 s2 to s4 and q21 s1 and s2 are still bundled, left alone because they are signed off and
+  editing them would make the sign-off stale.
+
 **Why two calls.** Asked in the same breath as "does the response make this point", the contradiction
 question loses: once the judge finds a passage stating the point, it labels the statement stated and
 stops reading. On the answer that prompted this design, which recited a closed list of nine regulated
@@ -484,18 +506,30 @@ own evidence. Score is supported claims divided by scorable claims. Absence clai
 reported but excluded from the denominator entirely, since nothing can be quoted to prove a law's
 silence on something.
 
-**The retrieved text includes the definitions and made-under lists.** Each defining clause, and each
-instrument the made-under record lists with the record's count and coverage, is part of what the judge
-quotes from, so "37 instruments were made under section 95" can be traced to the list that said so.
+**Two rules decide the borderline cases** (added December 2026, after sol and luna were found to
+disagree on them).
+- **Conclusions:** a claim is supported if it follows directly from the retrieved text without adding an
+  unstated factual or legal premise. That something is not recorded does not show it did not happen, so
+  "not commenced" does not follow from "not recorded as commenced".
+- **Conditions:** each claim is read in the context of the report around it. A missing condition,
+  exception or limit makes it unsupported when the omission materially broadens or changes what the claim
+  asserts, for example a duty to return seized property stated without the second condition the section
+  sets.
+- **Claim wording:** the judge is told to write each claim as the report states it, so it cannot drop
+  the report's own conditions when restating it.
 
-**So does the change record.** Each change a `get_legislation_changes` call returns becomes one line,
-such as "Change record of asp/2014/12: ssi/2015/331 art. 3, coming into force: s. 1, s. 2", so a claim
-that an instrument commenced or amended a provision can be traced to the record. LexChat's guidance
-appended to the record is left out.
+**The text is the agent's own tool results, exactly as LexChat handed them back.** That means the
+summary where LexChat summarised a large result, and everything else the agent read: search results
+(an instrument's number, title and extent), and the made-under notes and guidance LexChat adds to a
+result. Until December 2026 an unsummarised run was judged against `retrieval_context` instead. That is
+built from the raw API responses and leaves search results and those notes out, so a true claim such
+as "the Act extends to the United Kingdom" was marked unsupported.
 
-**So does text LexChat's code read from legislation.gov.uk** when the index lacks an instrument. The
-code appends that text to a lookup or text-read result, and the model reads it, so a claim quoting it
-is traceable. A note saying the read failed adds nothing.
+**So the judge can trace claims about every kind of record the agent read.** This covers the
+definitions and made-under lists (so "37 instruments were made under section 95" can be traced to the
+list that said so), the change record (so a claim that an instrument commenced or amended a provision
+can be traced), and text LexChat's code read from legislation.gov.uk when the index lacked an
+instrument. Each reaches the agent inside a tool result.
 
 **A halted run is not scored.** When LexChat's agent loop hits its ReAct turn cap it returns
 `[Research halted: exceeded N tool-call steps]` in place of a report. Asked to find up to 8 claims in
@@ -514,12 +548,25 @@ freshly generated report text each time, not a fixed question.
 **Aim.** Checks whether the final answer delivered to the user is strictly grounded in the Worker's
 research output, with no hallucinated or invented facts added when the Manager condenses it.
 
-**How.** Two steps. If the final answer is a near-verbatim copy of the research output (similarity
-ratio at or above 0.95), it passes automatically with no judge call, since grounding is then a provable
-fact rather than a judgement. Anything reworded enough to matter goes to the judge, which returns a
-binary pass or fail: fail on any unsupported claim or meaningful misrepresentation, pass on trivial
-wording differences only. Score is 1.0 for pass, 0.0 for fail; no partial credit, so the metric's
+**How.** Two steps. If the final answer is identical to the research output apart from spacing, it
+passes with no judge call, since grounding is then a provable fact. Anything else goes to the judge, which
+returns a binary pass or fail. Score is 1.0 for pass, 0.0 for fail; no partial credit, so the metric's
 average across responses is effectively a pass rate.
+
+**What the judge is told** (reworded December 2026, before the move to sol):
+- **Material:** use only the material it is given. It does not use its own knowledge of the law or judge
+  whether the research is right.
+- **Allowed:** paraphrase, reorganising and shortening that keep the meaning. A claim is supported if the
+  research states it or it follows directly without an unstated factual or legal premise. That something
+  is not recorded does not show it did not happen.
+- **Fail:** an unsupported substantive claim, a contradiction, or a dropped condition, exception,
+  qualification or caveat that materially broadens or changes what the answer asserts, judged in the
+  context of the answer around it.
+- **For a failure:** it quotes the answer's wording and the research passage it conflicts with.
+- **Why the old wording went:**
+  - Its "does not appear in the research" and "only trivial wording differences" read like a test of
+    textual similarity.
+  - It never ruled out the judge's own legal knowledge.
 
 For a deep research run, the judge is also given the approved plan's scope note. Answers often say
 something like "case law was excluded under the approved research plan", which is true but is stated
@@ -554,8 +601,11 @@ making claims genuinely is ungrounded, so the judge's verdict was right. What is
 what is gained is that the two metrics agree on what "no research" means. A halted run is still caught
 by Tool Usage and Reference Links, which score it normally.
 
-**Why.** The 0.95 near-verbatim threshold sits in an observed gap: one model that follows a "do not
-condense" instruction literally measured 0.983-1.000 similarity, while one that habitually paraphrases
-measured 0.095-0.763 on the same task. The verdict is asked for as a direct pass/fail rather than a 1-5
+**Why.** The judge is skipped only for an exact copy. Until December 2026 it was skipped at 95% textual
+similarity. That figure sat in the gap between a model that relays the research word for word (0.983 to
+1.000) and one that paraphrases (0.095 to 0.763). But similarity says nothing about meaning: "must not
+disclose" and "must disclose" are 97% similar. Of 182 stored answers, 5 took that shortcut and only 1 was
+an exact copy. One of the other 4 dropped "of the 2010 Act" and another changed "cannot" to "is not
+established". The verdict is asked for as a direct pass/fail rather than a 1-5
 grade because the grade was unstable: re-run on the same stored responses, it moved on 6 of the 10
 records that reached the judge, with a single grade step enough to flip the result.

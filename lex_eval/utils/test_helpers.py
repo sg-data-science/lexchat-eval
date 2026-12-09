@@ -72,20 +72,16 @@ _WORKER_TOOL_PREFIX = "Worker: "
 
 def agent_visible_context(record: Dict[str, Any]) -> List[str]:
     """
-    Return the legal text the research agent actually had to work from.
+    Return the text the research agent actually had to work from: its own
+    tool results, exactly as LexChat handed them back.
 
-    LexChat summarises a tool result before handing it back to the research
-    agent when the result is large (see LexChat's ``run_worker_tool``). When
-    that happens the agent never sees the full Act, only the summary, so
-    ``retrieval_context`` (built from the raw API responses) is not what the
-    agent worked from and must not be used to judge its report.
-
-    Returns the agent's own tool results when the run summarised anything,
-    and ``retrieval_context`` unchanged when it did not.
+    ``retrieval_context`` is not that. It is built from the raw API responses,
+    so it holds the full Act where LexChat gave the agent only a summary, and
+    it leaves out what the agent did see in search results (an instrument's
+    number, title and extent) and the made-under notes LexChat adds to a
+    section result. Judging the report against it fails true claims taken
+    from those.
     """
-    if not record.get("summarisation_used"):
-        return record.get("retrieval_context") or []
-
     seen: List[str] = []
     for tool in record.get("tools_called") or []:
         if not str(tool.get("name", "")).startswith(_WORKER_TOOL_PREFIX):

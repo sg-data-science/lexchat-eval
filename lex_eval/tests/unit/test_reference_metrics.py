@@ -358,7 +358,8 @@ def test_a_contradiction_found_only_by_the_second_call_fails_the_metric():
     )
     metric.measure(_test_case("words one, words two, three, but none of that applies"))
 
-    assert metric.score == 1.0
+    # The contradicted statement no longer counts as stated.
+    assert metric.score == pytest.approx(2 / 3)
     assert not metric.is_successful()
     assert _STATEMENTS[1] in metric.reason
 

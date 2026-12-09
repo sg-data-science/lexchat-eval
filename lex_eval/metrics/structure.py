@@ -1178,9 +1178,11 @@ _GENUINE_GAP_PHRASE = (
 #     follows that instruction literally matches none of the paraphrases above,
 #     so without these entries it scored 0.0 for doing exactly what it was told.
 # "not answer" also covers "do not answer" and "cannot answer"; "n't answer"
-# covers the contracted forms. The last three are how a Worker reports an
-# empty made-under record, e.g. "I found no instrument that names section 117"
-# or "instruments made before 1987 are not covered by this record".
+# covers the contracted forms. The last five are how a Worker reports an
+# empty made-under record, e.g. "I found no instrument that names section 117",
+# "the record holds no statutory instruments made under section 117",
+# "instruments made before 1987 are not covered by this record" or "fall
+# outside this coverage and cannot be verified".
 _GENUINE_GAP_KEYWORDS = (
     "does not contain information",
     "no relevant",
@@ -1191,8 +1193,10 @@ _GENUINE_GAP_KEYWORDS = (
     "n't answer",
     "switch to research mode",
     "no instrument",
+    "no statutory instrument",
     "not covered",
     "not possible to verify",
+    "cannot be verified",
 )
 
 # The wording LexChat now asks for, so it earns full marks in every mode

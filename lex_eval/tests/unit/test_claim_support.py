@@ -265,13 +265,28 @@ _TOOLS = [
 ]
 
 
-def test_unsummarised_run_is_judged_against_the_raw_retrieval():
+def test_unsummarised_run_is_judged_against_what_the_agent_saw():
+    """retrieval_context leaves out search results and LexChat's made-under
+    notes, which the agent read, so the tool results are used here too."""
     record = {
         "summarisation_used": False,
-        "retrieval_context": _RAW,
-        "tools_called": _TOOLS,
+        "retrieval_context": ["section text only"],
+        "tools_called": [
+            {"name": "delegate_research", "output": "the finished report"},
+            {
+                "name": "Worker: search_legislation",
+                "output": '{"legislation_id": "ukpga/1998/46", "extent": ["United Kingdom"]}',
+            },
+            {
+                "name": "Worker: search_legislation_sections",
+                "output": "section text\nMade under s.130: uksi/1998/3178",
+            },
+        ],
     }
-    assert agent_visible_context(record) == _RAW
+    assert agent_visible_context(record) == [
+        '{"legislation_id": "ukpga/1998/46", "extent": ["United Kingdom"]}',
+        "section text\nMade under s.130: uksi/1998/3178",
+    ]
 
 
 def test_summarised_run_is_judged_against_what_the_agent_saw():
@@ -298,9 +313,9 @@ def test_the_report_itself_is_never_used_as_context():
     assert "the finished report" not in agent_visible_context(record)
 
 
-def test_summarised_run_with_no_captured_tool_output_falls_back_to_raw():
+def test_run_with_no_captured_tool_output_falls_back_to_raw():
     record = {
-        "summarisation_used": True,
+        "summarisation_used": False,
         "retrieval_context": _RAW,
         "tools_called": [{"name": "Worker: search_legislation", "output": "  "}],
     }

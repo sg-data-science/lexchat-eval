@@ -1,6 +1,6 @@
 """
 Unit tests for ``lex_eval.metrics.response_groundedness.ResponseGroundednessMetric``'s
-near-verbatim short-circuit and its pass/fail verdict, synthetic responses, no DB,
+verbatim-relay short-circuit and its pass/fail verdict, synthetic responses, no DB,
 judge, or LexChat instance needed.
 """
 
@@ -39,15 +39,15 @@ class _StubJudge:
         )
 
 
-def test_near_verbatim_relay_skips_judge_and_scores_full_marks():
+def test_verbatim_relay_skips_judge_and_scores_full_marks():
     research_output = (
         "Section 6 of the Data Protection Act 2018 defines a controller as a "
         "person who determines the purposes and means of processing personal data."
     )
-    # Trivial wording tweak only, well above the 0.95 similarity threshold.
+    # Identical apart from spacing and line breaks.
     actual_output = (
-        "Section 6 of the Data Protection Act 2018 defines a controller as the "
-        "person who determines the purposes and means of processing personal data."
+        "Section 6 of the Data Protection Act 2018  defines a controller as a\n"
+        "person who determines the purposes and means of processing personal data. "
     )
     metric = ResponseGroundednessMetric(
         research_output=research_output, model=_JudgeNotInvoked()
@@ -56,8 +56,32 @@ def test_near_verbatim_relay_skips_judge_and_scores_full_marks():
 
     assert metric.score == 1.0
     assert metric.is_successful()
-    assert "Near-verbatim relay" in metric.reason
+    assert "Verbatim relay" in metric.reason
     assert "judge not invoked" in metric.reason
+
+
+def test_a_one_word_change_reaches_the_judge():
+    """Text similarity says nothing about meaning: dropping "not" leaves the
+    answer 97% similar to the research but reverses it."""
+    metric = ResponseGroundednessMetric(
+        research_output="The authority must not disclose the information without consent.",
+        model=_StubJudge(verdict="fail", reason="Reverses the prohibition."),
+    )
+    metric.measure(
+        _test_case("The authority must disclose the information without consent.")
+    )
+
+    assert metric.score == 0.0
+    assert "Reverses" in metric.reason
+
+
+def test_the_judge_is_told_not_to_use_its_own_legal_knowledge():
+    judge = _PromptCapturingJudge()
+    metric = ResponseGroundednessMetric(research_output="Research.", model=judge)
+    metric.measure(_test_case("A different answer."))
+
+    assert "Do NOT use your own knowledge of the law" in judge.prompt
+    assert "Paraphrasing, reorganising and shortening are allowed" in judge.prompt
 
 
 # Substantially condensed and reworded, well below the near-verbatim threshold,

@@ -5,7 +5,7 @@ Two custom single-call metrics cover the two hops from retrieved legal text to
 the answer the user sees:
 
   - ResponseGroundednessMetric : is the final response grounded in research output?
-                                 Pass or fail, and a near-verbatim relay passes
+                                 Pass or fail, and a verbatim relay passes
                                  without calling the judge at all.
   - ClaimSupportMetric         : are the research output's legal claims traceable
                                  to the retrieval context?
@@ -205,7 +205,7 @@ def test_response_groundedness(request, record):
         research_mode=record.get("research_mode"),
         search_scope=_search_scope_text(record["research_output"]),
     )
-    # Reset here, not just inside generate(): a near-verbatim response passes
+    # Reset here, not just inside generate(): a verbatim relay passes
     # without calling the judge at all, so without this the row would wrongly
     # inherit judge_llm/judge_tokens left over from a previous test's call.
     _judge.last_model, _judge.total_usage_tokens = None, None
@@ -240,9 +240,9 @@ def test_claim_support(request, record):
     """
     The research agent's legal claims must be traceable to the text it saw.
 
-    Where LexChat summarised a tool result before returning it to the research
-    agent, the agent only ever saw the summary, so that is what its report is
-    judged against (see ``agent_visible_context``).
+    The report is judged against the agent's own tool results, as LexChat
+    handed them back: a summary where LexChat summarised, and search results
+    and made-under notes included (see ``agent_visible_context``).
 
     Pre-flight gates:
       - the agent-visible context must be non-empty.

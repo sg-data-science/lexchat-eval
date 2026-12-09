@@ -24,8 +24,10 @@ PASSWORD=change-me
 
 # OpenRouter judge (judge LLM for AI-as-judge metrics)
 OPENROUTER_API_KEY=yourkeyhere
-# Any OpenRouter model, openai/gpt-4o is the default, o4-mini for more thorough evals
-OPENROUTER_JUDGE_MODEL=openai/gpt-4o
+# The judge in use; scores from different judges cannot be compared
+OPENROUTER_JUDGE_MODEL=openai/gpt-6.2-sol
+OPENROUTER_JUDGE_MAX_TOKENS=16000
+OPENROUTER_JUDGE_REASONING_EFFORT=low
 
 ```
 
@@ -173,6 +175,9 @@ to preview pending work without writes or judge calls, especially before the fir
 judge sweep over legacy results whose scoring version is unknown. `--append`
 repeats compatible measurements too; `--overwrite` explicitly clears selected
 results and cannot be combined with an experiment filter.
+Before Claim Support judges any deep research response, the run asks whether to
+continue, since those are the most expensive judge calls. Answering no, or running
+without a terminal, stops the run with nothing scored.
 
 ### Evaluation requirements
 
@@ -530,7 +535,7 @@ they are kept locally and are not committed. Nothing in the table above should
 depend on a findings file for a fact.
 
 ## A note on LLM judge models
-The judge LLM is accessed via OpenRouter, which provides access to hundreds of models from many providers. The default model is `openai/gpt-4o`, which offers a good balance of thoroughness and cost. More expensive or capable models may produce more critical judgments, leading to lower scores for reference agreement, response groundedness, and research groundedness.
+The judge LLM is accessed via OpenRouter, which provides access to hundreds of models from many providers. The judge in use is `openai/gpt-6.2-sol` with low reasoning effort, chosen in December 2026 because it labels the same response more consistently, and more often correctly, than cheaper judges. Left unset, the code falls back to `openai/gpt-4o`. More expensive or capable models may produce more critical judgments, leading to lower scores for reference agreement, response groundedness, and research groundedness.
 
 For example, `openai/o4-mini` is a thinking model available through OpenRouter and will produce lower scores than `openai/gpt-4o-mini`. However, o4-mini does a better job picking up on subtleties that smaller models may ignore. You can change `OPENROUTER_JUDGE_MODEL` in your `.env` file to any model available on OpenRouter (e.g. `google/gemini-2.5-flash`, `openai/o4-mini`, `anthropic/claude-sonnet-4-6`).
 

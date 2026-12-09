@@ -127,7 +127,7 @@ sudo grep -cE '^(PASSWORD|OPENROUTER_API_KEY)=.' /etc/lexeval/settings.env      
 | `USERNAME` | Yes | `eval` | The account from section 2.3. |
 | `PASSWORD` | Yes, **secret** | | Its password. Letters and digits only. |
 | `OPENROUTER_API_KEY` | Yes, **secret** | | The key for scoring. |
-| `OPENROUTER_JUDGE_MODEL`, and the other `OPENROUTER_JUDGE_*` lines | Yes | `openai/gpt-5.6-luna` | The scoring model. Changing any of them makes new scores impossible to compare with old ones. |
+| `OPENROUTER_JUDGE_MODEL`, and the other `OPENROUTER_JUDGE_*` lines | Yes | `openai/gpt-6.2-sol` | The scoring model, with `OPENROUTER_JUDGE_REASONING_EFFORT=low` and `OPENROUTER_JUDGE_MAX_TOKENS=16000`. Changing any of them makes new scores impossible to compare with old ones. |
 | `EVAL_WORKERS` | No | `4` | Answers scored at once. |
 | `LEXCHAT_TIMEOUT` | No | `600` | Seconds an answer may be silent before it is given up. AILA's nginx gives up at 600. |
 | `EVAL_QUESTIONS` | No | `lex_eval/data/questions_new.json` | The question file, inside the image. |
