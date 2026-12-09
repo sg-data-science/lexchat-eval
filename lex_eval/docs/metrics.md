@@ -421,6 +421,26 @@ regardless of score, since a confidently wrong statement of law is worse than an
 calls have to quote the response, and a quote that isn't really there is ignored, so an invented
 quote can't fail a record.
 
+**What counts as stated** (set December 2026, before the move to sol):
+- **The rule:** a statement is stated when the response makes its point, keeping any condition, exception
+  or limit whose absence would materially broaden or change it. This is the standard Claim Support and
+  Response Groundedness use.
+- **Supporting detail:** a citation, section number or date may be absent unless it is the point.
+- **Contradictions:** a contradicted statement never also counts as stated, whichever call found the
+  contradiction. Before this, an answer could be failed for a contradiction and still be credited with
+  that point in its score.
+- **What the judge is told about the statements:** they are the comparison standard for this check, not
+  established legal truth. Many are drafts written by an AI author.
+- **Partial accounts:** a partial account, or an example from a wider set, is not a contradiction unless
+  the response presents it as the whole.
+- **Why the middle rule, not a stricter one:** the old wording said to ignore "level of detail", which let
+  a judge credit a broad summary of a statement that is mostly detail. Requiring every part of a
+  statement was tried and rejected. On 42 conversational answers it cut the pass rate from 54% to 39%,
+  mostly by failing answers for a missing citation or the word "both". The middle rule gave 50%.
+- **Remaining gap:** a statement that bundles many independent facts, such as a list of 20 provisions
+  and four commencement dates, still leaves the judge to decide how much is enough. The fix is to split
+  such statements in the reference, not to reword the prompt.
+
 **Why two calls.** Asked in the same breath as "does the response make this point", the contradiction
 question loses: once the judge finds a passage stating the point, it labels the statement stated and
 stops reading. On the answer that prompted this design, which recited a closed list of nine regulated

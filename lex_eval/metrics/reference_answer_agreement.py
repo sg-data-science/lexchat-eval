@@ -42,9 +42,9 @@ class _ContradictionJudgement(BaseModel):
     findings: List[_Contradiction]
 
 
-_PROMPT_TEMPLATE = """You are checking a response to a UK legal question against a list of statements a correct answer has to make. The statements were written by the person who researched the question.
+_PROMPT_TEMPLATE = """You are comparing a response to a UK legal question with a list of reference statements. The statements are the comparison standard for this check, not independently established legal truth.
 
-Do NOT use your own knowledge of the law. Do not judge whether the statements are right. Only compare the statements against the response in front of you.
+Do NOT use your own knowledge of the law. Do not judge whether the statements are right. Use only the text in front of you.
 
 Question:
 {input}
@@ -55,12 +55,10 @@ Statements:
 Response Under Test:
 {actual_output}
 
-Label each statement by its index:
-- "stated" if the response makes the same point, even in different words.
-- "contradicted" if the response asserts something incompatible with the statement.
-- "missing" if the response neither makes the point nor contradicts it.
-
-Ignore differences of wording, ordering, formatting and level of detail. A response that makes the point in passing has still made it.
+Read the whole response before labelling. Label each statement by its index:
+- "contradicted" if the response asserts something incompatible with a material part of the statement. This takes precedence if the response also states the point elsewhere.
+- "stated" if the response makes the statement's point, keeping any condition, exception or limit whose absence would materially broaden or change it. Supporting detail such as a citation, section number or date may be absent unless it is the point. Different wording, ordering and formatting are allowed, and a point made in passing has still been made.
+- "missing" if the response does not make the point, or makes it without such a condition, exception or limit, and asserts nothing incompatible.
 
 For "stated" and "contradicted", quote the words from the RESPONSE UNDER TEST that justify the label, copied exactly. For "missing", leave the quote empty.
 
@@ -75,7 +73,7 @@ Provide your evaluation in strict JSON format exactly like this:
 """
 
 
-_CONTRADICTION_PROMPT_TEMPLATE = """You are checking whether a response to a UK legal question contradicts any of a list of statements a correct answer has to make. The statements were written by the person who researched the question.
+_CONTRADICTION_PROMPT_TEMPLATE = """You are checking whether a response to a UK legal question contradicts any of a list of reference statements. The statements are the comparison standard for this check, not independently established legal truth.
 
 Do NOT use your own knowledge of the law. Do not judge whether the statements are right. Do not judge whether the response is complete. Only look for contradictions between the two documents in front of you.
 
@@ -93,6 +91,8 @@ Your ONLY task is to find contradictions. Ignore whether the response covers the
 A contradiction is where the response asserts something that cannot both be true alongside the statement. The most important case to catch: the response states a point correctly in one place, then elsewhere asserts something wider or narrower that undoes it. Read the whole response, including sections far from where a point is first made, before deciding.
 
 Pay particular attention to scope. If a statement says something applies to a closed or limited set, and the response says it applies to a wider or open ended set, that is a contradiction even if the response also recites the limited set correctly somewhere.
+
+A partial account, or an example drawn from a wider set, is not a contradiction on its own. Flag it only when the response makes an incompatible assertion, for example by presenting a subset as the complete set. Read quotations in their surrounding context.
 
 For each of the {n} statements, say whether the response contradicts it. When it does, quote the words from the RESPONSE UNDER TEST that are incompatible with the statement, copied exactly. Leave the quote empty when there is no contradiction.
 
@@ -235,7 +235,6 @@ class ReferenceAnswerAgreementMetric(BaseMetric):
     ) -> float:
         ordered = sorted(points, key=lambda p: p.index)
 
-        stated = [p for p in ordered if p.label == "stated"]
         # Either judge call can spot a contradiction; both verify their quote
         # against the response first.
         found = set(contradicted) | {
@@ -243,6 +242,9 @@ class ReferenceAnswerAgreementMetric(BaseMetric):
             for p in ordered
             if p.label == "contradicted" and _quote_found(p.quote, actual_output)
         }
+        # A contradicted statement never also counts as stated, whichever call
+        # found the contradiction.
+        stated = [p for p in ordered if p.label == "stated" and p.index not in found]
 
         self.details = {
             "statements": self.statements,
