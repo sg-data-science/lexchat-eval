@@ -437,9 +437,11 @@ quote can't fail a record.
   a judge credit a broad summary of a statement that is mostly detail. Requiring every part of a
   statement was tried and rejected. On 42 conversational answers it cut the pass rate from 54% to 39%,
   mostly by failing answers for a missing citation or the word "both". The middle rule gave 50%.
-- **Remaining gap:** a statement that bundles many independent facts, such as a list of 20 provisions
-  and four commencement dates, still leaves the judge to decide how much is enough. The fix is to split
-  such statements in the reference, not to reword the prompt.
+- **Statements should make one point each:** a statement that bundles many independent facts, such as a
+  list of 20 provisions and four commencement dates, leaves the judge to decide how much is enough. The
+  fix is to split it in the reference, not to reword the prompt. q9 and q22 were rewritten this way.
+  q7 s1, q16 s2 to s4 and q21 s1 and s2 are still bundled, left alone because they are signed off and
+  editing them would make the sign-off stale.
 
 **Why two calls.** Asked in the same breath as "does the response make this point", the contradiction
 question loses: once the judge finds a passage stating the point, it labels the statement stated and
